@@ -1,0 +1,16 @@
+{
+  "name": "ReaderPro Ultra — Hızlı Okuma & Beyin Geliştirme",
+  "short_name": "ReaderPro Ultra",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c0f16",
+  "theme_color": "#0c0f16",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
