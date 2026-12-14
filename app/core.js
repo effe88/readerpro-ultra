@@ -1,50 +1,33 @@
-// ReaderPro Ultra — Çekirdek Durum Yönetimi, Ses/Haptik Köprüsü, Günlük Planlayıcı ve Offline EPUB Çözücü
+// ReaderPro Ultra v2 — Çekirdek Durum, Süreli Takvim Kaydı, Ses/Titreşim, EPUB Çözücü
 
 window.RP_CORE = (() => {
-  const STORAGE_KEY = "readerpro_ultra_v1";
-
-  const TITLES = [
-    "Yeni Okur", "Dikkatli Göz", "Hızlı Tarayıcı", "Odak Ustası",
-    "Zihin Mimarı", "Çevresel Bakış", "Süper Okur", "Bilişsel Atlet",
-    "Bilgi Kâşifi", "Üst Düzey Zihin"
-  ];
+  const STORAGE_KEY = "readerpro_ultra_v2";
 
   function todayStr() {
     const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
   function defaultState() {
     return {
-      version: 1,
-      xp: 0,
-      streak: 0,
-      lastActiveDate: null,
+      version: 2,
       settings: {
-        theme: "dark",       // dark | light | sepia
+        theme: "cream",       // cream (klasik) | dark | light
         sound: true,
-        haptic: true,
+        showTips: true,
+        vibrateOnWrong: true,
         keepAwake: true,
-        dailyGoalMin: 10,
-        readerWpm: 300,
+        defaultDurationSec: 60,
+        fontSize: 18,
+        readerWpm: 280,
         readerChunk: 1,
-        readerFontSize: 18,
-        readerPausePunct: true
+        readerAutoAccel: true
       },
-      drillLevels: {},       // { drillId: 1..10 }
-      drillBest: {},         // { drillId: { value, label, date } }
-      dailyPlan: {
-        date: null,
-        items: [],           // [{ drillId, done, xp }]
-        minutesToday: 0
-      },
-      sessions: [],          // [{ date, ts, drillId, category, score, metric, accuracy, durationSec, xp }]
-      readingLogs: [],       // [{ date, ts, title, rawWpm, comprehension, effectiveWpm, wordCount }]
-      customBooks: [],       // [{ id, title, category, text, addedAt }]
-      dailyMinutesMap: {}    // { "YYYY-MM-DD": seconds }
+      completedCount: 0,
+      dailySecondsMap: {},    // { "YYYY-MM-DD": seconds }
+      drillStats: {},         // { drillId: { runs, bestLevel, bestScore, bestAcc, totalCorrect, lastDate } }
+      readingLogs: [],        // [{ date, title, rawWpm, comprehension, effectiveWpm }]
+      customBooks: []         // [{ id, title, category, text, addedAt }]
     };
   }
 
@@ -54,19 +37,16 @@ window.RP_CORE = (() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
+      const p = JSON.parse(raw);
       const def = defaultState();
       return {
         ...def,
-        ...parsed,
-        settings: { ...def.settings, ...(parsed.settings || {}) },
-        dailyPlan: { ...def.dailyPlan, ...(parsed.dailyPlan || {}) },
-        drillLevels: parsed.drillLevels || {},
-        drillBest: parsed.drillBest || {},
-        sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-        readingLogs: Array.isArray(parsed.readingLogs) ? parsed.readingLogs : [],
-        customBooks: Array.isArray(parsed.customBooks) ? parsed.customBooks : [],
-        dailyMinutesMap: parsed.dailyMinutesMap || {}
+        ...p,
+        settings: { ...def.settings, ...(p.settings || {}) },
+        dailySecondsMap: p.dailySecondsMap || {},
+        drillStats: p.drillStats || {},
+        readingLogs: Array.isArray(p.readingLogs) ? p.readingLogs : [],
+        customBooks: Array.isArray(p.customBooks) ? p.customBooks : []
       };
     } catch {
       return defaultState();
@@ -74,11 +54,7 @@ window.RP_CORE = (() => {
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn("Storage full or blocked", e);
-    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
   }
 
   function getState() { return state; }
@@ -90,151 +66,50 @@ window.RP_CORE = (() => {
     if (key === "keepAwake") NativeBridge.setKeepScreenOn(val);
   }
 
-  function getLevelInfo() {
-    const level = Math.floor(Math.sqrt(state.xp / 60)) + 1;
-    const curBase = (level - 1) * (level - 1) * 60;
-    const nextBase = level * level * 60;
-    const pct = Math.min(100, Math.max(0, Math.round(((state.xp - curBase) / Math.max(1, nextBase - curBase)) * 100)));
-    const title = TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 2))];
-    return { level, xp: state.xp, nextBase, pct, title };
-  }
-
-  function getDrillLevel(drillId) {
-    return state.drillLevels[drillId] || 1;
-  }
-
-  function setDrillLevel(drillId, lvl) {
-    state.drillLevels[drillId] = Math.max(1, Math.min(10, lvl));
-    saveState();
-  }
-
-  function ensureDailyPlan() {
+  function recordDrillResult({ drillId, correct = 0, errors = 0, maxLevel = 1, durationSec = 60, extraLabel = "" }) {
     const today = todayStr();
-    if (state.dailyPlan.date === today && state.dailyPlan.items.length > 0) {
-      return state.dailyPlan;
-    }
-    // Dengeli günlük antrenman: 4 kategoriden seçilmiş 5 egzersiz
-    const drills = window.RP_DATA.DRILLS;
-    const byCat = { vision: [], speed: [], memory: [], focus: [] };
-    drills.forEach(d => { if (byCat[d.category]) byCat[d.category].push(d.id); });
+    state.completedCount += 1;
+    state.dailySecondsMap[today] = (state.dailySecondsMap[today] || 0) + Math.max(5, Math.round(durationSec));
 
-    // Gün bazlı deterministik ama çeşitli seçim
-    const seed = today.split("-").reduce((a, b) => a * 31 + parseInt(b, 10), 7);
-    const pick = (arr, offset) => arr[(seed + offset) % arr.length];
-
-    const chosen = [
-      "schulte", // Her gün 1 Schulte temeli
-      pick(byCat.speed, 1),
-      pick(byCat.memory, 2),
-      pick(byCat.focus, 3),
-      pick(byCat.vision.filter(id => id !== "schulte"), 4)
-    ];
-
-    state.dailyPlan = {
-      date: today,
-      items: chosen.map(id => ({ drillId: id, done: false, xp: 0 })),
-      minutesToday: Math.round((state.dailyMinutesMap[today] || 0) / 60)
+    const acc = (correct + errors) > 0 ? Math.round((correct / (correct + errors)) * 100) : 100;
+    const prev = state.drillStats[drillId] || { runs: 0, bestLevel: 1, bestScore: 0, bestAcc: 0, totalCorrect: 0, lastDate: today };
+    state.drillStats[drillId] = {
+      runs: prev.runs + 1,
+      bestLevel: Math.max(prev.bestLevel, maxLevel),
+      bestScore: Math.max(prev.bestScore, correct),
+      bestAcc: Math.max(prev.bestAcc, acc),
+      totalCorrect: prev.totalCorrect + correct,
+      lastLabel: extraLabel || `Sv.${maxLevel} • ${correct} doğru`,
+      lastDate: today
     };
     saveState();
-    return state.dailyPlan;
+    return { acc, isNewRecord: correct > prev.bestScore || maxLevel > prev.bestLevel };
   }
 
-  function updateStreak() {
+  function recordReadingEval({ title, rawWpm, comprehension, effectiveWpm, durationSec }) {
     const today = todayStr();
-    if (state.lastActiveDate === today) return;
-    const yest = new Date();
-    yest.setDate(yest.getDate() - 1);
-    const yStr = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
-    if (state.lastActiveDate === yStr) {
-      state.streak += 1;
-    } else {
-      state.streak = 1;
-    }
-    state.lastActiveDate = today;
-  }
-
-  function recordDrillSession({ drillId, metricValue, metricLabel, accuracy = 100, durationSec = 30, suggestedLevelDelta = 0 }) {
-    const drill = window.RP_DATA.DRILLS.find(d => d.id === drillId);
-    const today = todayStr();
-    updateStreak();
-
-    // XP hesaplama
-    const baseXp = 25;
-    const accBonus = Math.round((accuracy / 100) * 20);
-    const xp = baseXp + accBonus;
-    state.xp += xp;
-
-    // Günlük süre kaydı
-    state.dailyMinutesMap[today] = (state.dailyMinutesMap[today] || 0) + Math.max(10, Math.round(durationSec));
-    ensureDailyPlan();
-    state.dailyPlan.minutesToday = Math.round(state.dailyMinutesMap[today] / 60);
-
-    // Günlük plandaysa tamamla
-    const planItem = state.dailyPlan.items.find(i => i.drillId === drillId && !i.done);
-    if (planItem) {
-      planItem.done = true;
-      planItem.xp = xp;
-    }
-
-    // Rekor kontrolü
-    let isRecord = false;
-    const prevBest = state.drillBest[drillId];
-    if (metricValue !== null && metricValue !== undefined && !Number.isNaN(metricValue)) {
-      if (!prevBest) {
-        isRecord = true;
-      } else if (drill && drill.lowerIsBetter) {
-        if (metricValue < prevBest.value) isRecord = true;
-      } else {
-        if (metricValue > prevBest.value) isRecord = true;
-      }
-      if (isRecord) {
-        state.drillBest[drillId] = { value: metricValue, label: metricLabel, date: today };
-      }
-    }
-
-    // Adaptif seviye önerisi
-    const oldLvl = getDrillLevel(drillId);
-    let newLvl = oldLvl;
-    if (suggestedLevelDelta !== 0) {
-      newLvl = Math.max(1, Math.min(10, oldLvl + suggestedLevelDelta));
-      state.drillLevels[drillId] = newLvl;
-    }
-
-    state.sessions.push({
-      date: today,
-      ts: Date.now(),
-      drillId,
-      category: drill ? drill.category : "focus",
-      metricValue,
-      metricLabel,
-      accuracy: Math.round(accuracy),
-      durationSec: Math.round(durationSec),
-      xp
-    });
-    if (state.sessions.length > 300) state.sessions = state.sessions.slice(-300);
-
-    saveState();
-    return { xp, isRecord, oldLvl, newLvl };
-  }
-
-  function recordReadingLog({ title, rawWpm, comprehension, effectiveWpm, wordCount, durationSec }) {
-    const today = todayStr();
-    updateStreak();
-    const xp = 35 + Math.round((comprehension || 0) * 0.25);
-    state.xp += xp;
-    state.dailyMinutesMap[today] = (state.dailyMinutesMap[today] || 0) + Math.max(15, Math.round(durationSec || 60));
+    state.completedCount += 1;
+    state.dailySecondsMap[today] = (state.dailySecondsMap[today] || 0) + Math.max(15, Math.round(durationSec || 60));
     state.readingLogs.push({
       date: today,
-      ts: Date.now(),
       title,
       rawWpm: Math.round(rawWpm),
       comprehension: Math.round(comprehension),
-      effectiveWpm: Math.round(effectiveWpm),
-      wordCount
+      effectiveWpm: Math.round(effectiveWpm)
     });
     if (state.readingLogs.length > 100) state.readingLogs = state.readingLogs.slice(-100);
+
+    const prev = state.drillStats["read_eval"] || { runs: 0, bestLevel: 1, bestScore: 0, bestAcc: 0, totalCorrect: 0 };
+    state.drillStats["read_eval"] = {
+      runs: prev.runs + 1,
+      bestLevel: 1,
+      bestScore: Math.max(prev.bestScore, Math.round(effectiveWpm)),
+      bestAcc: Math.max(prev.bestAcc, Math.round(comprehension)),
+      totalCorrect: prev.totalCorrect + 1,
+      lastLabel: `${Math.round(effectiveWpm)} KDK (%${Math.round(comprehension)})`,
+      lastDate: today
+    };
     saveState();
-    return { xp };
   }
 
   function addCustomBook(title, text) {
@@ -244,7 +119,6 @@ window.RP_CORE = (() => {
       id: "custom-" + Date.now(),
       title: (title || "Özel Metin").trim().slice(0, 80),
       category: "Benim Metnim",
-      readTime: Math.max(1, Math.round(clean.split(/\s+/).length / 220)) + " dk",
       text: clean,
       addedAt: todayStr()
     };
@@ -258,21 +132,17 @@ window.RP_CORE = (() => {
     saveState();
   }
 
-  function exportJson() {
-    return JSON.stringify(state, null, 2);
+  function getAllBooks() {
+    return [...(state.customBooks || []), ...window.RP_DATA.LIBRARY];
   }
 
+  function exportJson() { return JSON.stringify(state, null, 2); }
+
   function importJson(jsonText) {
-    const parsed = JSON.parse(jsonText);
-    if (!parsed || typeof parsed !== "object" || typeof parsed.xp !== "number") {
-      throw new Error("Geçersiz yedek dosyası.");
-    }
+    const p = JSON.parse(jsonText);
+    if (!p || typeof p !== "object") throw new Error("Geçersiz yedek dosyası.");
     const def = defaultState();
-    state = {
-      ...def,
-      ...parsed,
-      settings: { ...def.settings, ...(parsed.settings || {}) }
-    };
+    state = { ...def, ...p, settings: { ...def.settings, ...(p.settings || {}) } };
     saveState();
     applyTheme(state.settings.theme);
   }
@@ -283,20 +153,18 @@ window.RP_CORE = (() => {
     applyTheme(state.settings.theme);
   }
 
-  // ---- Web Audio API Ses Sentezi ----
+  // ---- Web Audio Ses Sentezi ----
   let audioCtx = null;
   function getAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
     }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
 
-  function playTone(freq, dur = 0.06, type = "sine", vol = 0.08, delay = 0) {
+  function playTone(freq, dur = 0.06, type = "sine", vol = 0.075, delay = 0) {
     if (!state.settings.sound) return;
     try {
       const ctx = getAudio();
@@ -317,21 +185,22 @@ window.RP_CORE = (() => {
   }
 
   const SFX = {
-    tap: () => playTone(520, 0.04, "sine", 0.05),
-    ok: () => playTone(740, 0.07, "triangle", 0.08),
-    err: () => playTone(190, 0.14, "sawtooth", 0.07),
-    tick: () => playTone(880, 0.03, "sine", 0.04),
+    tap: () => playTone(520, 0.04, "sine", 0.045),
+    ok: () => playTone(760, 0.065, "triangle", 0.08),
+    levelUp: () => { playTone(660, 0.08, "triangle", 0.08, 0); playTone(880, 0.12, "triangle", 0.09, 0.07); },
+    err: () => playTone(185, 0.14, "sawtooth", 0.07),
     win: () => {
-      playTone(523.25, 0.12, "triangle", 0.09, 0);
-      playTone(659.25, 0.12, "triangle", 0.09, 0.09);
+      playTone(523.25, 0.11, "triangle", 0.09, 0);
+      playTone(659.25, 0.11, "triangle", 0.09, 0.09);
       playTone(783.99, 0.22, "triangle", 0.1, 0.18);
     }
   };
 
   // ---- Native Android Köprüsü ----
   const NativeBridge = {
-    vibrate(ms = 18) {
-      if (!state.settings.haptic) return;
+    vibrate(ms = 24, isError = false) {
+      if (isError && !state.settings.vibrateOnWrong) return;
+      if (!isError && !state.settings.vibrateOnWrong) return;
       try {
         if (window.AndroidBridge && typeof window.AndroidBridge.vibrate === "function") {
           window.AndroidBridge.vibrate(ms);
@@ -360,12 +229,10 @@ window.RP_CORE = (() => {
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    if (theme === "light") NativeBridge.setSystemBars("#f6f4ef", true);
-    else if (theme === "sepia") NativeBridge.setSystemBars("#f2ead9", true);
-    else NativeBridge.setSystemBars("#0c0f16", false);
+    if (theme === "dark") NativeBridge.setSystemBars("#172357", false);
+    else NativeBridge.setSystemBars("#273c96", false);
   }
 
-  // ---- Toast Bildirimi ----
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -373,27 +240,23 @@ window.RP_CORE = (() => {
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
   }
 
-  // ---- Offline Saf JS EPUB Çözücü (ZIP + DecompressionStream) ----
+  // ---- Offline EPUB Çözücü ----
   async function parseEpubFile(file) {
     const buf = await file.arrayBuffer();
     const view = new DataView(buf);
     const bytes = new Uint8Array(buf);
-
-    // End of Central Directory bul
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
       if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error("Geçerli bir EPUB (ZIP) arşivi değil.");
-
+    if (eocd < 0) throw new Error("Geçerli bir EPUB dosyası değil.");
     const cdCount = view.getUint16(eocd + 10, true);
     const cdOffset = view.getUint32(eocd + 16, true);
     const decoder = new TextDecoder("utf-8");
     const entries = new Map();
-
     let ptr = cdOffset;
     for (let i = 0; i < cdCount; i++) {
       if (view.getUint32(ptr, true) !== 0x02014b50) break;
@@ -407,7 +270,6 @@ window.RP_CORE = (() => {
       entries.set(name, { method, compSize, localOffset });
       ptr += 46 + nameLen + extraLen + commentLen;
     }
-
     async function readEntryText(name) {
       const e = entries.get(name);
       if (!e) return null;
@@ -416,72 +278,50 @@ window.RP_CORE = (() => {
       const eLen = view.getUint16(lp + 28, true);
       const dataStart = lp + 30 + nLen + eLen;
       const slice = bytes.subarray(dataStart, dataStart + e.compSize);
-      if (e.method === 0) {
-        return decoder.decode(slice);
-      } else if (e.method === 8) {
-        if (typeof DecompressionStream === "undefined") {
-          throw new Error("Tarayıcı sıkıştırılmış EPUB akışını desteklemiyor.");
-        }
+      if (e.method === 0) return decoder.decode(slice);
+      if (e.method === 8) {
         const ds = new DecompressionStream("deflate-raw");
-        const stream = new Blob([slice]).stream().pipeThrough(ds);
-        const ab = await new Response(stream).arrayBuffer();
+        const ab = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
         return decoder.decode(ab);
       }
       return "";
     }
-
-    // container.xml -> OPF yolunu bul
     let opfPath = null;
-    const containerXml = await readEntryText("META-INF/container.xml");
-    if (containerXml) {
-      const m = containerXml.match(/full-path=["']([^"']+)["']/i);
+    const cxml = await readEntryText("META-INF/container.xml");
+    if (cxml) {
+      const m = cxml.match(/full-path=["']([^"']+)["']/i);
       if (m) opfPath = m[1];
     }
-
-    let orderedHtmls = [];
-    let bookTitle = file.name.replace(/\.epub$/i, "");
-
+    let htmls = [];
+    let title = file.name.replace(/\.epub$/i, "");
     if (opfPath && entries.has(opfPath)) {
-      const opfXml = await readEntryText(opfPath);
-      const baseDir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
-      const doc = new DOMParser().parseFromString(opfXml, "application/xml");
-      const titleEl = doc.querySelector("title, dc\\:title");
-      if (titleEl && titleEl.textContent.trim()) bookTitle = titleEl.textContent.trim();
-
-      const manifest = new Map();
-      doc.querySelectorAll("manifest item").forEach(it => {
-        manifest.set(it.getAttribute("id"), decodeURIComponent(it.getAttribute("href") || ""));
-      });
-      doc.querySelectorAll("spine itemref").forEach(ref => {
-        const href = manifest.get(ref.getAttribute("idref"));
-        if (href) orderedHtmls.push(baseDir + href);
-      });
+      const opf = await readEntryText(opfPath);
+      const base = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+      const doc = new DOMParser().parseFromString(opf, "application/xml");
+      const tEl = doc.querySelector("title, dc\\:title");
+      if (tEl && tEl.textContent.trim()) title = tEl.textContent.trim();
+      const map = new Map();
+      doc.querySelectorAll("manifest item").forEach(it => map.set(it.getAttribute("id"), decodeURIComponent(it.getAttribute("href") || "")));
+      doc.querySelectorAll("spine itemref").forEach(r => { const h = map.get(r.getAttribute("idref")); if (h) htmls.push(base + h); });
     }
-
-    if (orderedHtmls.length === 0) {
-      for (const name of entries.keys()) {
-        if (/\.(xhtml|html|htm)$/i.test(name)) orderedHtmls.push(name);
-      }
-      orderedHtmls.sort();
+    if (!htmls.length) {
+      for (const n of entries.keys()) if (/\.(xhtml|html|htm)$/i.test(n)) htmls.push(n);
+      htmls.sort();
     }
-
     const parts = [];
-    const maxChapters = Math.min(orderedHtmls.length, 60);
-    for (let i = 0; i < maxChapters; i++) {
-      const html = await readEntryText(orderedHtmls[i]);
-      if (!html) continue;
-      const doc = new DOMParser().parseFromString(html, "text/html");
+    for (let i = 0; i < Math.min(htmls.length, 60); i++) {
+      const h = await readEntryText(htmls[i]);
+      if (!h) continue;
+      const doc = new DOMParser().parseFromString(h, "text/html");
       doc.querySelectorAll("script, style").forEach(el => el.remove());
-      const txt = (doc.body ? doc.body.textContent : "").replace(/\s+\n/g, "\n").replace(/[ \t]+/g, " ").trim();
-      if (txt.length > 20) parts.push(txt);
+      const t = (doc.body ? doc.body.textContent : "").replace(/\s+\n/g, "\n").replace(/[ \t]+/g, " ").trim();
+      if (t.length > 20) parts.push(t);
     }
-
-    const fullText = parts.join("\n\n").trim();
-    if (!fullText) throw new Error("EPUB içinden okunabilir metin çıkarılamadı.");
-    return { title: bookTitle, text: fullText };
+    const full = parts.join("\n\n").trim();
+    if (!full) throw new Error("EPUB içinde metin bulunamadı.");
+    return { title, text: full };
   }
 
-  // Yardımcılar
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -491,31 +331,26 @@ window.RP_CORE = (() => {
     return a;
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, s => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[s]));
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  function fmtSec(sec) {
-    if (sec < 60) return sec.toFixed(1) + " sn";
-    const m = Math.floor(sec / 60);
-    const s = (sec % 60).toFixed(0).padStart(2, "0");
-    return `${m}:${s}`;
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
   return {
     getState,
     saveState,
     updateSetting,
-    getLevelInfo,
-    getDrillLevel,
-    setDrillLevel,
-    ensureDailyPlan,
-    recordDrillSession,
-    recordReadingLog,
+    recordDrillResult,
+    recordReadingEval,
     addCustomBook,
     deleteCustomBook,
+    getAllBooks,
     exportJson,
     importJson,
     resetAll,
@@ -526,7 +361,7 @@ window.RP_CORE = (() => {
     parseEpubFile,
     shuffle,
     escapeHtml,
-    fmtSec,
+    fmtClock,
     todayStr
   };
 })();

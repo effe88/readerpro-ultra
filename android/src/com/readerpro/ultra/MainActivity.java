@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         rootLayout = new FrameLayout(this);
-        rootLayout.setBackgroundColor(Color.parseColor("#0C0F16"));
+        rootLayout.setBackgroundColor(Color.parseColor("#273C96"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0C0F16"));
+        webView.setBackgroundColor(Color.parseColor("#ECE7D5"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);

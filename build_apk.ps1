@@ -30,8 +30,8 @@ Write-Output "[3/6] Compiling Android resources with aapt2..."
   --java "$build\gen" `
   --min-sdk-version 24 `
   --target-sdk-version 35 `
-  --version-code 1 `
-  --version-name "1.0.0" `
+  --version-code 2 `
+  --version-name "2.0.0" `
   "$build\res_compiled\resources.zip"
 
 Write-Output "[4/6] Compiling MainActivity.java and dexing with d8..."
@@ -64,7 +64,7 @@ if (-not (Test-Path $ks)) {
     -dname "CN=ReaderPro Ultra, OU=Studio, O=ReaderPro, L=Istanbul, C=TR" | Out-Null
 }
 
-$finalApk = "$proj\dist\ReaderPro_Ultra_v1.0.apk"
+$finalApk = "$proj\dist\ReaderPro_Ultra_v2.0.apk"
 & "$bt\apksigner.bat" sign `
   --ks $ks `
   --ks-key-alias readerpro `

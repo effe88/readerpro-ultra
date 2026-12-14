@@ -4,4 +4,5 @@ build_out/
 *.keystore
 dist/
 verify_ui.py
+verify_v2.py
 __pycache__/

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">@color/bg_dark</item>
-        <item name="android:statusBarColor">@color/bg_dark</item>
-        <item name="android:navigationBarColor">@color/bg_dark</item>
+        <item name="android:windowBackground">@color/bg_cream</item>
+        <item name="android:statusBarColor">@color/header_blue</item>
+        <item name="android:navigationBarColor">@color/bg_cream</item>
     </style>
-    <color name="bg_dark">#0C0F16</color>
+    <color name="bg_cream">#ECE7D5</color>
+    <color name="header_blue">#273C96</color>
 </resources>

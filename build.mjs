@@ -1,4 +1,3 @@
-// Bundle app/* into a single zero-dependency offline HTML for both Android assets and portable Web use
 import fs from "node:fs";
 import path from "node:path";
 
@@ -11,14 +10,10 @@ const jsFiles = [
   "app/data.js",
   "app/core.js",
   "app/drills.js",
-  "app/reader.js",
-  "app/stats.js",
   "app/app.js"
 ];
 
 const combinedJs = jsFiles.map(f => `/* === ${f} === */\n${read(f)}`).join("\n\n");
-
-// Guard against literal </script> inside JS strings
 const safeJs = combinedJs.replace(/<\/script>/gi, "<\\/script>");
 
 const out = html
@@ -28,4 +23,9 @@ const out = html
 fs.writeFileSync(path.join(root, "android/assets/index.html"), out, "utf8");
 fs.writeFileSync(path.join(root, "dist/ReaderPro_Ultra_Web.html"), out, "utf8");
 
-console.log(`Bundled OK: ${(Buffer.byteLength(out, "utf8") / 1024).toFixed(1)} KB`);
+// PWA docs/index.html
+const pwaTags = '  <link rel="manifest" href="manifest.json">\n  <link rel="icon" type="image/png" href="icon-192.png">\n  <link rel="apple-touch-icon" href="icon-192.png">';
+const docsOut = out.replace("<title>", `${pwaTags}\n  <title>`);
+fs.writeFileSync(path.join(root, "docs/index.html"), docsOut, "utf8");
+
+console.log(`Bundled v2 OK: ${(Buffer.byteLength(out, "utf8") / 1024).toFixed(1)} KB`);

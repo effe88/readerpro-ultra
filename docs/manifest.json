@@ -3,8 +3,8 @@
   "short_name": "ReaderPro Ultra",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0c0f16",
-  "theme_color": "#0c0f16",
+  "background_color": "#ece7d5",
+  "theme_color": "#273c96",
   "orientation": "portrait",
   "icons": [
     {
