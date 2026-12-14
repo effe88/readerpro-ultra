@@ -232,34 +232,45 @@ window.RP_DATA = (() => {
     8: ["STRATEJİ", "TEKNOLOJ", "ALGORİTM", "ANTRENMA", "ODAKLANM", "FARKINDA", "HIZLANMA", "BİLİMSEL", "DÜŞÜNMEK", "KÜTÜPHAN", "OKURYAZA", "ÇEVRESEL", "BAŞARILI", "DİKKATLİ", "VERİMLİL"]
   };
 
-  // Temiz tam Türkçe Anagram kelimeleri (uzunluk 4 → 9)
+  // Temiz tam Türkçe Anagram kelimeleri (uzunluk 4 → 14, Seviye 1-20)
   const ANAGRAM_WORDS = [
-    // 4-5 harf (kolay)
+    // 4-5 harf (Sv.1-3)
     "MASA", "KALE", "ELMA", "KAPI", "DERE", "MAVİ", "HAVA", "GECE", "OKUL", "KAYA", "ODAK", "AKIL",
     "KİTAP", "KALEM", "DENİZ", "GÜNEŞ", "BULUT", "ORMAN", "ZİHİN", "BİLGİ", "SANAT", "MÜZİK",
     "ŞEHİR", "NEHİR", "KÖPRÜ", "BAHÇE", "ÇİÇEK", "TOHUM", "DALGA", "SAHİL", "LİMAN", "DENEY",
     "DENGE", "RİTİM", "DÜZEN", "ANLAM", "CÜMLE", "SATIR", "SAYFA", "BÖLÜM", "ROMAN", "YAZAR",
-    // 6-7 harf (orta)
+    // 6-7 harf (Sv.4-7)
     "YILDIZ", "YAĞMUR", "TOPRAK", "YAPRAK", "PUSULA", "HARİTA", "MACERA", "FORMÜL", "ENERJİ",
     "KUVVET", "SİSTEM", "MANTIK", "HAFIZA", "DİKKAT", "KAVRAM", "SÖZLÜK", "KÜLTÜR", "BAŞARI",
     "YÖNTEM", "PRATİK", "BECERİ", "MİMARİ", "MERKEZ", "ÇEMBER", "BERRAK", "KESKİN", "PARLAK",
     "PENCERE", "GELECEK", "CESARET", "USTALIK", "GELİŞİM", "DEĞİŞİM", "DÖNÜŞÜM", "YENİLİK",
     "TASARIM", "TUTARLI", "ÖĞRENME", "OKUYUCU", "DÜŞÜNCE", "GÖKYÜZÜ", "KARARLI", "SÜREKLİ",
-    // 8-9 harf (zor)
+    // 8-10 harf (Sv.8-13)
     "STRATEJİ", "BİLİMSEL", "ÇEVRESEL", "BAŞARILI", "DİKKATLİ", "ZİHİNSEL", "HIZLANMA", "KÜTÜPHANE",
-    "TEKNOLOJİ", "ALGORİTMA", "ANTRENMAN", "ODAKLANMA", "FARKINDAL", "OKURYAZAR", "DERİNLİKL", "VERİMLİLİK"
-  ].filter(w => !["FARKINDAL", "DERİNLİKL"].includes(w));
+    "TEKNOLOJİ", "ALGORİTMA", "ANTRENMAN", "ODAKLANMA", "OKURYAZAR", "VERİMLİLİK", "PSİKOLOJİ",
+    "FELSEFESİ", "MATEMATİK", "ASTRONOMİ", "MÜHENDİS", "LABORATUV", "SENKRONİZ", "KRONOMETR",
+    "ELEKTRONİK", "BİLGİSAYAR", "İNCELEMEK", "HESAPLAMA", "BİLİNÇLİ", "ÇÖZÜMLEME", "GELİŞTİRME",
+    "ÖRGÜTLENME", "KARŞILAŞMA", "DEĞERLENME", "YÖNLENDİR", "KAVRAMSAL", "İSTATİSTİK",
+    // 11-15 harf (Sv.14-20 — Şampiyonluk seviyesi!)
+    "KONSANTRASYON", "NÖROPLASTİSİTE", "FARKINDALIKLAR", "SUBVOKALİZASYON", "MİKROORGANİZMA",
+    "ELEKTROMANYETİK", "KARŞILAŞTIRMA", "GERÇEKLEŞTİRME", "SİSTEMATİKLEŞ", "DEĞERLENDİRME",
+    "ANLAMLANDIRMA", "OPTİMİZASYON", "SENKRONİZASYON", "TERMODİNAMİK", "BİYOTEKNOLOJİ",
+    "KARAKTERİSTİK", "PROBLEMLERİMİZ", "BİLGİLENDİRME", "DİSİPLİNLERAR", "SÜRDÜRÜLEBİLİR",
+    "YAPILANDIRMA", "KOORDİNASYON", "KATEGORİZASYON", "ZAMANLANDIRMA", "ALGORİTMALAR"
+  ].filter(w => !["LABORATUV", "SENKRONİZ", "KRONOMETR", "YÖNLENDİR", "SİSTEMATİKLEŞ", "DİSİPLİNLERAR"].includes(w));
 
-  // Kelime Bulmacası (Kelimeleri Ara) için 3-7 harflik temiz Türkçe kelimeler
+  // Kelime Bulmacası (Kelimeleri Ara) için 4-9 harflik temiz Türkçe kelimeler
   const GRID_SEARCH_WORDS = [
     "KALE", "MASA", "ELMA", "KAPI", "OKUL", "ODAK", "MAVİ", "HAVA", "GECE", "YAZI", "DERE", "KAYA",
     "KİTAP", "KALEM", "DENİZ", "GÜNEŞ", "BULUT", "ORMAN", "ZİHİN", "BİLGİ", "SANAT", "NEHİR", "KÖPRÜ",
     "BAHÇE", "ÇİÇEK", "DALGA", "SAHİL", "DENGE", "RİTİM", "ANLAM", "CÜMLE", "SAYFA", "ROMAN", "YAZAR",
     "YILDIZ", "YAĞMUR", "TOPRAK", "YAPRAK", "PUSULA", "HARİTA", "ENERJİ", "SİSTEM", "HAFIZA", "DİKKAT",
-    "KÜLTÜR", "BAŞARI", "YÖNTEM", "MERKEZ", "ÇEMBER", "BERRAK", "KESKİN", "PARLAK"
+    "KÜLTÜR", "BAŞARI", "YÖNTEM", "MERKEZ", "ÇEMBER", "BERRAK", "KESKİN", "PARLAK",
+    "PENCERE", "GELECEK", "CESARET", "GELİŞİM", "DÖNÜŞÜM", "TASARIM", "OKUYUCU", "DÜŞÜNCE",
+    "STRATEJİ", "BİLİMSEL", "ÇEVRESEL", "ZİHİNSEL", "HIZLANMA", "ALGORİTMA", "TEKNOLOJİ", "KÜTÜPHANE", "ANTRENMAN", "ODAKLANMA"
   ];
 
-  // İkili Kelimeler — 1 harfi farklı sinsi Türkçe çiftler
+  // İkili Kelimeler — Kısa + Uzun + Ultra Sinsi 1 Harf/Nokta Farklı Türkçe Çiftler (Sv.1-20)
   const SIMILAR_PAIRS = [
     ["KALEM", "KELAM"], ["SARAY", "SARAÇ"], ["DUYGU", "DURGU"], ["KARGO", "KARGA"],
     ["MASAL", "MASAJ"], ["BAHAR", "BUHAR"], ["KARAR", "ZARAR"], ["SABIR", "SATIR"],
@@ -273,9 +284,36 @@ window.RP_DATA = (() => {
     ["SÜREÇ", "SÜRAT"], ["ANLAM", "ANLAT"], ["GÖRÜŞ", "DÖNÜŞ"], ["KAVGA", "KAYGI"],
     ["ÇEVRE", "ÇEHRE"], ["KANIT", "YANIT"], ["SINIR", "SİNİR"], ["KATKI", "YATKI"],
     ["GÖLGE", "BÖLGE"], ["KISIM", "KASIM"], ["MASA", "KASA"], ["KALE", "KARE"],
-    ["YAZI", "YAPI"], ["ELMA", "ALMA"], ["SIRA", "KİRA"], ["KAPI", "KATI"],
-    ["TEKNİK", "TEKLİF"], ["MERKEZ", "HERKES"], ["DİKKAT", "MİKKAT"], ["ÖĞRENCİ", "ÖĞRETİCİ"],
-    ["STRATEJİ", "TRATEJİ"], ["GELİŞİM", "GEÇİŞİM"], ["DEĞİŞİM", "DEYİŞİM"], ["BERRAK", "BERRAN"]
+    ["TEKNİK", "TEKLİF"], ["MERKEZ", "HERKES"], ["GELİŞİM", "GEÇİŞİM"], ["DEĞİŞİM", "DEYİŞİM"]
+  ];
+
+  const SIMILAR_PAIRS_HARD = [
+    ["KONSANTRASYON", "KONSANTROSYON"], ["NÖROPLASTİSİTE", "NÖROPLASTİSİTİ"],
+    ["DEĞERLENDİRME", "DEĞERLENDİKME"], ["KARŞILAŞTIRMA", "KARŞILAŞTIRNA"],
+    ["SÜRDÜRÜLEBİLİR", "SÜRDÜRÜLEBİLR"], ["SENKRONİZASYON", "SENKRONİZASVON"],
+    ["OPTİMİZASYON", "OPTİMİSZASYON"], ["BİYOTEKNOLOJİ", "BİYOTEKNOLOJİ̇"],
+    ["ELEKTROMANYETİK", "ELEKTROMENYETİK"], ["MİKROORGANİZMA", "MİKROORGANİZNA"],
+    ["ANLAMLANDIRMA", "ANLAMLANDIRNA"], ["GERÇEKLEŞTİRME", "GERÇEKLEŞTİKME"],
+    ["SUBVOKALİZASYON", "SUBVOKALİSZASYON"], ["KOORDİNASYON", "KOORDİNASYOM"],
+    ["KATEGORİZASYON", "KATEGORİZASVON"], ["KARAKTERİSTİK", "KARAKTERİSTIK"],
+    ["TERMODİNAMİK", "TERMODİNAMIK"], ["İSTATİSTİKSEL", "İSTATİSTIKSEL"],
+    ["BİLGİLENDİRME", "BİLGİLENDİKME"], ["ZAMANLANDIRMA", "ZAMANLANDIRNA"],
+    ["YAPILANDIRMA", "YAPILANDIRNA"], ["ALGORİTMALAR", "ALGORİTMALER"],
+    ["STRATEJİLERİ", "STRATEJİLERI"], ["ÇEVRESELLEŞME", "ÇEVRESELLEŞNE"],
+    ["ODAKLANABİLME", "ODAKLANABİLNE"], ["HESAPLANABİLİR", "HESAPLANABİLR"],
+    ["DÜZENLENEBİLİR", "DÜZENLENEBİLR"], ["FARKINDALIKLAR", "FARKINDALIKLER"]
+  ].map(([a, b]) => [a, b === a + "\u0307" ? "BİYOTEKNOLAJİ" : b]);
+
+  // Hızlı Kelimeler — Uzun & 6 şıklı şampiyonluk cümleleri
+  const FAST_PHRASES_EXTREME = [
+    ["bilinçli zihin hızla kavrar", "bilinçli zihin hızla kayar", "bilinçsiz zihin hızla kavrar", "bilinçli zemin hızla kavrar", "bilinçli zihin gizli kavrar", "bilimsel zihin hızla kavrar"],
+    ["geniş görüş alanı satırı kaplar", "geniş görüş açısı satırı kaplar", "geniş dönüş alanı satırı kaplar", "derin görüş alanı satırı kaplar", "geniş görüş alanı sayfayı kaplar", "geniş görüş alanı satırı saklar"],
+    ["nöroplastisite yeni bağlantılar kurar", "nöroplastisite eski bağlantılar kurar", "nöroplastisite yeni başlangıçlar kurar", "nöroplastisite yeni bağlantılar kırar", "nöroplastisite ince bağlantılar kurar", "nöroplastisite yeni kavramlar kurar"],
+    ["dikkat kalıntısı verimi düşürür", "dikkat dağıntısı verimi düşürür", "dikkat kalıntısı hızımı düşürür", "dikkat kalıntısı verimi düşünür", "dikkat kanıtı verimi düşürür", "dikkat kalıntısı veriyi düşürür"],
+    ["iç seslendirme okuma hızını keser", "iç seslendirme okuma hızını ölçer", "dış seslendirme okuma hızını keser", "iç seslendirme yazma hızını keser", "iç seslendirme okuma arını keser", "iç seslendirme anlama hızını keser"],
+    ["düzenli pratik zihinsel esneklik sağlar", "düzenli pratik fiziksel esneklik sağlar", "güvenli pratik zihinsel esneklik sağlar", "düzenli pratik zihinsel keskinlik sağlar", "düzenli teknik zihinsel esneklik sağlar", "düzenli pratik zihinsel esneklik saklar"],
+    ["kısa duraklamalar anlam blokları kurar", "uzun duraklamalar anlam blokları kurar", "kısa duraklamalar anlam boşlukları kurar", "kısa duraklamalar anlam blokları kırar", "kısa sıralamalar anlam blokları kurar", "kısa duraklamalar kavram blokları kurar"],
+    ["hızlı tarama ana fikri yakalar", "hızlı arama ana fikri yakalar", "hızlı tarama ara fikri yakalar", "gizli tarama ana fikri yakalar", "hızlı tarama ana metni yakalar", "hızlı tarama ana fikri saklar"]
   ];
 
   // Hızlı Kelimeler (Flaş) — 1 kelimeden 3 kelimeye kademeli ifadeler
@@ -422,8 +460,10 @@ Benzer biçimde cırt cırt bantlar dulavrat otunun kancalı tohumlarından, ken
     ANAGRAM_WORDS,
     GRID_SEARCH_WORDS,
     SIMILAR_PAIRS,
+    SIMILAR_PAIRS_HARD,
     FAST_PHRASES_EASY,
     FAST_PHRASES_HARD,
+    FAST_PHRASES_EXTREME,
     LIBRARY,
     TR_ALPHABET,
     DURATION_OPTIONS

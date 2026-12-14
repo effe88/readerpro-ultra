@@ -254,7 +254,7 @@ window.RP_APP = (() => {
           <div class="settings-ico">ℹ️</div>
           <div class="settings-body">
             <div class="settings-title">Program hakkında</div>
-            <div class="settings-sub">ReaderPro Ultra v2.0 • Reklamsız & %100 İnternetsiz</div>
+            <div class="settings-sub">ReaderPro Ultra v2.1 • Seviye 1–20 • İnternetsiz</div>
           </div>
         </div>
       </div>

@@ -620,6 +620,45 @@ html, body {
   color: #fff;
 }
 
+.level-grid-20 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.lvl-btn {
+  height: 38px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.lvl-btn:active { transform: scale(0.95); }
+.lvl-btn.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.lvl-btn.extreme:not(.selected) {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.lvl-preview {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg-soft);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
 /* Izgaralar & Oyun Alanları */
 .board-wrap {
   width: 100%;
